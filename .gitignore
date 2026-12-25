@@ -1,0 +1,7 @@
+.DS_Store
+__pycache__/
+_site/
+/img/
+/미리보기/
+/시안*/
+~$*

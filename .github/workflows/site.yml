@@ -1,0 +1,48 @@
+name: 홈페이지
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '12,42 * * * *'   # 30분마다 유튜브 새 영상 확인
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: site
+  cancel-in-progress: false
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.out.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: 새 영상과 자료 읽기
+        run: python update.py || echo "::warning::유튜브를 읽지 못해 지난 목록을 그대로 씀"
+      - name: 바뀐 것 저장
+        id: diff
+        run: |
+          git add -A
+          if git diff --cached --quiet; then echo "changed=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "새 영상·자료 반영"
+          git push -q
+          echo "changed=yes" >> "$GITHUB_OUTPUT"
+      - name: 올릴 파일 모으기
+        if: github.event_name != 'schedule' || steps.diff.outputs.changed == 'yes'
+        run: python build.py
+      - uses: actions/configure-pages@v6
+        if: github.event_name != 'schedule' || steps.diff.outputs.changed == 'yes'
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'schedule' || steps.diff.outputs.changed == 'yes'
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v5
+        id: out
+        if: github.event_name != 'schedule' || steps.diff.outputs.changed == 'yes'

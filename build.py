@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""인터넷에 올릴 파일만 _site 폴더에 모은다. 주소와 검색 등록 번호는 data/config.json에서 읽는다."""
+import html, json, os, re, shutil, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+OUT = ROOT / '_site'
+e = lambda s: html.escape(s, quote=True)
+
+def main():
+    cfg = json.loads((ROOT / 'data/config.json').read_text('utf-8'))
+    dom = cfg.get('domain', '').strip().lower()
+    if dom and not re.fullmatch(r'(?:[a-z0-9-]+\.)+[a-z]{2,}', dom):
+        sys.exit(f'주소 형식이 잘못됨: {dom}')
+    base = f'https://{dom}/' if dom else ''
+    pages = sorted(p.name for p in ROOT.glob('*.html'))
+    put, text = {}, (ROOT / 'data/site.js').read_text('utf-8') + (ROOT / 'style.css').read_text('utf-8')
+    for f in pages:
+        h = (ROOT / f).read_text('utf-8'); text += h
+        title = html.unescape(re.search(r'<title>(.*?)</title>', h)[1])
+        desc = html.unescape(re.search(r'<meta name="description" content="([^"]*)"', h)[1])
+        still = re.search(r'<a class="stage".*?(?:poster|src)="([^"]+\.jpg)"', h, re.S)
+        pic = still[1] if still else 'icon/share.jpg'
+        url = base + ('' if f == 'index.html' else f)
+        head = ['<link rel="icon" href="icon/icon-48.png" sizes="48x48">', '<link rel="apple-touch-icon" href="icon/icon-180.png">',
+                '<meta property="og:type" content="website">', '<meta property="og:site_name" content="비브라마">', '<meta property="og:locale" content="ko_KR">',
+                f'<meta property="og:title" content="{e(title)}">', f'<meta property="og:description" content="{e(desc)}">', '<meta name="twitter:card" content="summary_large_image">']
+        if base:
+            head += [f'<link rel="canonical" href="{e(url)}">', f'<meta property="og:url" content="{e(url)}">', f'<meta property="og:image" content="{e(base + pic)}">']
+        if f == 'index.html':
+            head += [f'<meta name="google-site-verification" content="{e(cfg["google"])}">'] if cfg.get('google') else []
+            head += [f'<meta name="naver-site-verification" content="{e(cfg["naver"])}">'] if cfg.get('naver') else []
+        h = re.sub(r'<meta name="claude:search"[^>]*>\n?', '', h)
+        put[f] = h.replace('</head>', '\n'.join(head) + '\n</head>', 1).encode()
+    lost = re.search(r'<nav.*?</nav>', put['index.html'].decode(), re.S)[0].replace('href="#top"', 'href="/"').replace('href="', 'href="/').replace('href="//"', 'href="/"').replace('href="/https', 'href="https')
+    put['404.html'] = f'''<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>없는 화면입니다 | 비브라마</title><meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="/style.css"></head><body>{lost}
+<main class="page"><h1>찾으시는 화면이 없습니다</h1><p class="lead">주소가 바뀌었거나 내려간 화면입니다.</p><div class="jump"><a class="pill" href="/">처음으로</a><a class="pill soft" href="/life.html">모든 회차</a></div></main></body></html>'''.encode()
+    put['robots.txt'] = ('User-agent: *\nAllow: /\n' + (f'Sitemap: {base}sitemap.xml\n' if base else '')).encode()
+    if base:
+        put['sitemap.xml'] = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            + ''.join(f'<url><loc>{e(base + ("" if f == "index.html" else f))}</loc></url>\n' for f in pages) + '</urlset>\n').encode()
+        put['CNAME'] = (dom + '\n').encode()
+    for f in ('style.css', 'page.js', 'data/site.js'):
+        put[f] = (ROOT / f).read_bytes()
+    for d in ('v2', 'v3', 'v5', 'thumb', 'temple', 'auto', 'files', 'icon'):
+        for p in sorted((ROOT / d).glob('*')) if (ROOT / d).exists() else []:
+            rel = f'{d}/{p.name}'
+            if p.name.startswith('.') or not p.is_file():
+                continue
+            if d in ('temple', 'thumb', 'icon', 'files', 'auto') and p.name not in ('hero.jpg', 'hero.mp4') or rel in text:
+                put[rel] = p.read_bytes()
+    need = set()
+    for f in pages:
+        need |= {html.unescape(x).split('#')[0] for x in re.findall(r'(?:src|href|poster|data-src)="([^"$]+)"', put[f].decode()) if not re.match(r'https?:|mailto:|#', x)}
+    miss = sorted(x for x in need if x and x not in put)
+    if miss:
+        sys.exit(f'없는 파일을 가리킴: {miss}')
+    OUT.mkdir(exist_ok=True)
+    for k, b in put.items():
+        p = OUT / k; p.parent.mkdir(parents=True, exist_ok=True)
+        if not p.exists() or p.read_bytes() != b:
+            p.write_bytes(b)
+    for p in [x for x in OUT.rglob('*') if x.is_file()]:          # 이 프로그램이 전에 만든 파일 중 남은 것
+        if str(p.relative_to(OUT)) not in put:
+            p.unlink()
+    print(f'{len(put)}개 파일, {sum(map(len, put.values())) / 1048576:.1f}MB, 주소 {base or "(아직 없음)"}')
+
+if __name__ == '__main__':
+    main()
