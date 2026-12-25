@@ -116,6 +116,7 @@ def watch(v, d, sibs, by):
     rel = by.get(d.get('rel'))
     if rel:
         left += f'<h2>이 장면의 전체 이야기</h2><a class="more" href="{name(rel)}">{e(rel["title"])}</a>'
+    left += f'<h2>이 이야기 나누기</h2><p class="txtb">보면서 떠오른 생각이나 궁금한 점을 유튜브 댓글로 남겨 주세요.</p><div class="jump"><a class="pill soft" href="{e(yt(v))}" {OUT}>유튜브 댓글로 나누기</a></div>'
     right = ''
     if len(d.get('chapters') or []) > 2:
         right = '<h2>장면별로 보기</h2><ol class="ch">' + ''.join(f'<li><a href="{e(yt(v, t))}" {OUT}><span>{clock(t)}</span>{e(n)}</a></li>' for t, n in d['chapters']) + '</ol>'
@@ -180,7 +181,8 @@ def group_page(papers, short):
         rows += f'<a href="{e(p["file"])}" download="{e(p["title"] + os.path.splitext(p["file"])[1])}"><h3>{e(p["title"])}</h3><span>{y}년 {int(m)}월 {int(d)}일, {p["type"]} {size(p["size"])}</span></a>'
     box = f'<div class="list">{rows}</div>' if rows else '<p class="none">첫 자료를 준비하고 있습니다.</p>'
     more = f'<section class="sec"><div class="head"><h2>모임에서 함께 보기 좋은 짧은 영상</h2></div><div class="wall">{"".join(tile(v) for v in short)}</div></section>' if short else ''
-    body = f'''<section class="page"><div class="top"><h1>구역·소그룹 자료실</h1><p class="lead">가입 없이 누구나 내려받을 수 있습니다.{" 제목을 누르면 받아집니다." if papers else ""}</p></div><div class="box" style="grid-template-columns:minmax(0,1fr)">{box}</div></section>{more}'''
+    body = f'''<section class="page"><div class="top"><h1>구역·소그룹 자료실</h1><p class="lead">가입 없이 누구나 내려받을 수 있습니다.{" 제목을 누르면 받아집니다." if papers else ""}</p></div><div class="box" style="grid-template-columns:minmax(0,1fr)">{box}</div></section>
+<section class="sec"><div class="box"><div><h2>자료 요청·질문</h2><p>모임에 필요한 자료나 궁금한 점을 이메일로 보내 주세요.</p></div><div style="align-self:center"><a class="mail" href="mailto:bibrama1004@gmail.com?subject=%EC%9E%90%EB%A3%8C%20%EC%9A%94%EC%B2%AD">bibrama1004@gmail.com</a></div></div></section>{more}'''
     return shell('group.html', '구역·소그룹 자료실 | 비브라마', '구역과 소그룹 모임에서 쓸 수 있는 성경 나눔 자료를 가입 없이 내려받습니다.', body, 'group.html')
 
 def about_page(life, tale, films):
