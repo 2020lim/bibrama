@@ -37,7 +37,7 @@ footer{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:center;justify-conte
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 /* 나머지 화면 */
 .more{display:inline-flex;align-items:center;min-height:44px;font-weight:600;white-space:nowrap;text-decoration:underline;text-decoration-color:#1213143d;text-underline-offset:6px;text-decoration-thickness:1px;transition:text-decoration-color .2s}.more:hover{text-decoration-color:currentColor}.side{display:flex;align-items:center;gap:22px}.box .more{margin-top:14px}
-footer div{display:flex;flex-wrap:wrap;gap:0 24px}footer a{display:flex;align-items:center;min-height:44px}
+.stat{margin-top:18px;color:var(--mid);font-size:16px;line-height:1.6;word-break:keep-all}.stat a{text-decoration:underline;white-space:nowrap}footer div{display:flex;flex-wrap:wrap;gap:0 24px}footer a{display:flex;align-items:center;min-height:44px}
 .page{padding:clamp(108px,9vw,136px) var(--g) 0}.page h1{font-size:clamp(34px,4.6vw,66px);line-height:1.16}.lead{color:var(--mid);font-size:clamp(18px,1.5vw,21px);max-width:34em;margin-top:18px}.top{margin-bottom:clamp(34px,4vw,60px)}
 .up{display:inline-flex;align-items:center;min-height:44px;margin-bottom:6px;color:var(--mid);font-weight:500}.up:hover{color:var(--ink)}
 .wall{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(34px,3.6vw,56px) clamp(12px,1.3vw,20px)}.wall .pic{overflow:hidden;border-radius:var(--r);aspect-ratio:16/10;background:var(--bg2);margin-bottom:14px}.wall img{width:100%;height:100%;object-fit:cover;transition:transform 1s var(--e)}.wall a:hover img{transform:scale(1.045)}.wall p{color:var(--mid);margin-top:4px}

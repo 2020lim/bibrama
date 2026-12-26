@@ -6,6 +6,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / '_site'
 e = lambda s: html.escape(s, quote=True)
+# 방문 통계(Microsoft Clarity). data/config.json의 clarity 번호를 지우면 코드와 안내 문구가 함께 빠진다. 실제 주소에서만 기록한다
+STAT = """<script>if(/(^|\\.)DOMAIN$/.test(location.hostname))(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","NUMBER");</script>"""
+NOTE = '<p class="stat">더 나은 홈페이지를 만들기 위해 Microsoft Clarity로 방문 기록(본 화면, 누른 곳, 기기 종류)을 쿠키와 함께 모읍니다. <a href="https://privacy.microsoft.com/ko-kr/privacystatement" target="_blank" rel="noopener">Microsoft 개인정보처리방침</a></p>'
 
 def main():
     cfg = json.loads((ROOT / 'data/config.json').read_text('utf-8'))
@@ -13,6 +16,10 @@ def main():
     if dom and not re.fullmatch(r'(?:[a-z0-9-]+\.)+[a-z]{2,}', dom):
         sys.exit(f'주소 형식이 잘못됨: {dom}')
     base = f'https://{dom}/' if dom else ''
+    stat = cfg.get('clarity', '').strip()
+    if stat and not re.fullmatch(r'[a-z0-9]{6,20}', stat):
+        sys.exit(f'방문 통계 번호 형식이 잘못됨: {stat}')
+    stat = STAT.replace('DOMAIN', dom.replace('.', '\\.')).replace('NUMBER', stat) if stat and dom else ''
     pages = sorted(p.name for p in ROOT.glob('*.html'))
     put, text = {}, (ROOT / 'data/site.js').read_text('utf-8') + (ROOT / 'style.css').read_text('utf-8')
     for f in pages:
@@ -30,6 +37,10 @@ def main():
         if f == 'index.html':
             head += [f'<meta name="google-site-verification" content="{e(cfg["google"])}">'] if cfg.get('google') else []
             head += [f'<meta name="naver-site-verification" content="{e(cfg["naver"])}">'] if cfg.get('naver') else []
+        if stat:
+            if h.count('</footer></div>') != 1:
+                sys.exit(f'방문 통계 안내를 넣을 바닥글이 없음: {f}')
+            head += [stat]; h = h.replace('</footer></div>', f'</footer>{NOTE}</div>')
         h = re.sub(r'<meta name="claude:search"[^>]*>\n?', '', h)
         put[f] = h.replace('</head>', '\n'.join(head) + '\n</head>', 1).encode()
     lost = re.search(r'<nav.*?</nav>', put['index.html'].decode(), re.S)[0].replace('href="#top"', 'href="/"').replace('href="', 'href="/').replace('href="//"', 'href="/"').replace('href="/https', 'href="https')
