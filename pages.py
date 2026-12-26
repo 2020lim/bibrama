@@ -168,7 +168,7 @@ def temple_page(life):
 <div class="shot"><img src="temple/{n}-1.jpg" alt="{e(t)}, {e(shots[0][0])}" loading="lazy"></div><div class="cap" aria-live="polite"><h3>{e(shots[0][0])}</h3><span>{e(shots[0][1])}</span></div><div class="th">{th}</div>
 <dl class="fact">{"".join(f"<div><dt>{a}</dt><dd>{b}</dd></div>" for a, b in facts)}</dl>{more}</section>'''
     jump = ''.join(f'<a class="pill soft" href="#{x[1]}">{x[0]}</a>' for x in TEMPLES)
-    body = f'''<section class="page"><div class="top"><h1>성막과 성전 안으로</h1><p class="lead">성경과 옛 문헌의 기록으로 되살린 3D 그림입니다. 기록이 없는 부분은 추정으로 채웠습니다. 1규빗은 약 0.45~0.52미터입니다.</p><div class="jump">{jump}</div></div>
+    body = f'''<section class="page"><div class="top"><h1>성막과 성전 안으로</h1><p class="lead">성경과 옛 문헌의 기록으로 되살린 3D 그림입니다. 기록이 없는 부분은 추정으로 채웠습니다. 1규빗은 약 0.45~0.52미터입니다. 작은 그림을 누르면 장면이 움직입니다.</p><div class="jump">{jump}</div></div>
 <div class="stage low"><video src="temple/gate.mp4" poster="temple/gate.jpg" muted loop playsinline data-play></video></div></section>{body}'''
     return shell('temple.html', '성막과 성전 3D | 비브라마', '성막, 솔로몬 성전, 스룹바벨 성전, 헤롯 성전을 3D 그림 32장으로 둘러봅니다.', body, 'temple.html')
 
