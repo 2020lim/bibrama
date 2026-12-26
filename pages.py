@@ -159,8 +159,9 @@ TEMPLES = [
 
 def temple_page(life):
     eps, body = {str(v['ep']): v for v in life}, ''
+    clip = lambda n, k: f' data-v="temple/{n}-{k}.mp4"' if (ROOT / f'temple/{n}-{k}.mp4').exists() else ''   # 같은 이름의 영상이 있으면 누를 때 재생
     for n, (t, key, line, facts, shots, rel) in enumerate(TEMPLES, 1):
-        th = ''.join(f'<button type="button" data-src="temple/{n}-{k}.jpg" data-t="{e(a)}" data-r="{e(b)}" aria-label="{e(a)}"{" class=on aria-pressed=true" if k == 1 else " aria-pressed=false"}><img src="temple/s{n}-{k}.jpg" alt="" loading="lazy"></button>' for k, (a, b) in enumerate(shots, 1))
+        th = ''.join(f'<button type="button" data-src="temple/{n}-{k}.jpg"{clip(n, k)} data-t="{e(a)}" data-r="{e(b)}" aria-label="{e(a)}"{" class=on aria-pressed=true" if k == 1 else " aria-pressed=false"}><img src="temple/s{n}-{k}.jpg" alt="" loading="lazy"></button>' for k, (a, b) in enumerate(shots, 1))
         links = [eps[i] for i in rel.split(',') if i in eps]
         more = ('<div class="sec" style="padding-inline:0;padding-top:clamp(40px,5vw,70px)"><div class="head"><h2 style="font-size:clamp(23px,1.9vw,28px)">이 성전이 나오는 회차</h2></div><div class="wall">' + ''.join(tile(v) for v in links) + '</div></div>') if links else ''
         body += f'''<section class="sec tb" id="{key}"><div class="head"><div><h2>{t}</h2><p>{line}</p></div></div>
