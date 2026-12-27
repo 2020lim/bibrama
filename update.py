@@ -137,7 +137,8 @@ def papers(log, old):
     for f in out.iterdir():                       # 이 프로그램이 만든 사본만 지운다
         if re.fullmatch(r'[0-9a-f]{16}\.\w+', f.name) and f.name not in keep:
             f.unlink(); log.append('폴더에서 빠진 자료 내림')
-    return sorted(items, key=lambda i: (i['date'], i['title']), reverse=True)
+    ep = lambda i: int((re.search(r'(\d+)화', i['title']) or (0, 0))[1])       # 같은 날 올린 자료는 회차 순서로
+    return sorted(items, key=lambda i: (i['date'], ep(i), i['title']), reverse=True)
 
 def save(path, text):
     t = path.with_name(path.name + '.tmp'); t.write_text(text, 'utf-8'); os.replace(t, path)
