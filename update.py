@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """비브라마 홈페이지 새로고침: 유튜브 새 영상과 '소그룹자료' 폴더를 읽어 data/site.js를 다시 쓴다.
 기준 자료는 data/site.json. lock이 있는 영상은 제목을 자동으로 바꾸지 않는다."""
-import datetime as dt, hashlib, html, json, os, re, shutil, sys, unicodedata, urllib.error, urllib.request
+import datetime as dt, hashlib, html, json, os, re, shutil, subprocess, sys, tempfile, unicodedata, urllib.error, urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -111,6 +111,20 @@ def videos(db, det, log):
         if not ok:
             v['hide'] = True
 
+def cover(pdf, log):
+    """나눔지 앞면을 작은 사진으로 만든다. 맥에서만 되고, 깃허브에서는 이미 만들어 둔 사진을 쓴다."""
+    jpg = ROOT / 'sheet' / (pdf.stem + '.jpg')
+    if not jpg.exists() and shutil.which('qlmanage'):
+        jpg.parent.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory() as t:
+            subprocess.run(['qlmanage', '-t', '-s', '1100', '-o', t, str(pdf)], capture_output=True, timeout=30)
+            png = Path(t) / (pdf.name + '.png')
+            if png.exists():
+                subprocess.run(['sips', '-s', 'format', 'jpeg', '-s', 'formatOptions', '72', '--resampleHeight', '760', str(png), '--out', str(jpg)], capture_output=True, timeout=30)
+        if not jpg.exists():
+            log.append(f'앞면 사진을 만들지 못함: {pdf.name}')
+    return f'sheet/{jpg.name}' if jpg.exists() else ''
+
 def papers(log, old):
     src, out, items = ROOT / '소그룹자료', ROOT / 'files', []
     refs = json.loads((ROOT / 'data/sheets.json').read_text('utf-8'))             # 나눔지마다 함께 읽는 본문
@@ -138,11 +152,16 @@ def papers(log, old):
         if s and s[2] in pages.SETS:
             it |= {'name': s[1], 'series': s[2], 'ep': int(s[3]), 'set': pages.SETS[s[2]][0], 'title': f'{s[2]} {s[3]}화 {s[1]} 나눔지'}
             it |= {'ref': refs[s[2]][s[3]]} if s[3] in refs.get(s[2], {}) else {}
+            pic = cover(dst, log) if ext == '.pdf' else ''
+            it |= {'pic': pic} if pic else {}
         items.append(it)
     keep = {Path(i['file']).name for i in items}
     for f in out.iterdir():                       # 이 프로그램이 만든 사본만 지운다
         if re.fullmatch(r'[0-9a-f]{16}\.\w+', f.name) and f.name not in keep:
             f.unlink(); log.append('폴더에서 빠진 자료 내림')
+    for f in (ROOT / 'sheet').glob('*.jpg'):
+        if re.fullmatch(r'[0-9a-f]{16}', f.stem) and f'sheet/{f.name}' not in {i.get('pic') for i in items}:
+            f.unlink()
     order = list(pages.SETS)
     rest = sorted((i for i in items if 'series' not in i), key=lambda i: (i['date'], i['title']), reverse=True)
     return sorted((i for i in items if 'series' in i), key=lambda i: (order.index(i['series']), i['ep'])) + rest     # 시리즈마다 1화부터

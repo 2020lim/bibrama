@@ -1,5 +1,12 @@
 {
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+// 나눔지를 받은 횟수를 방문 통계(Clarity)에 남긴다. 어느 나눔지인지는 sheet 꼬리표에 적힌다
+document.addEventListener('click', ev => {
+  const a = ev.target.closest?.('a[download]');
+  if (!a || !window.clarity) return;
+  window.clarity('set', 'sheet', a.download.replace(/ 나눔지\.\w+$/, ''));
+  window.clarity('event', 'sheet_download');
+});
 // 화면에 보일 때만 영상을 움직인다
 const see = new IntersectionObserver(a => a.forEach(({target: v, isIntersecting: on}) => on && !calm ? v.play().catch(() => {}) : v.pause()));
 document.querySelectorAll('video[data-play]').forEach(v => { v.muted = true; see.observe(v); });

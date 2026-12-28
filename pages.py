@@ -98,8 +98,30 @@ def tile(v, big=False, d=None, tag='h3'):
         return f'<a class="big" href="{name(v)}"><div class="pic">{img(v, lazy=False)}</div><div><h2>{e(v["title"])}</h2><p>{e(sub)}</p></div></a>'
     return f'<a href="{name(v)}"><div class="pic">{img(v)}</div><{tag}>{e(v["title"])}</{tag}><p>{e(sub)}</p></a>'
 
+# ── 나눔지 안내: 회차·이야기 화면에서 '유튜브에서 보기' 바로 아래에 나온다 ──
+save = lambda p: f'href="{e(p["file"])}" download="{e(p["title"] + os.path.splitext(p["file"])[1])}"'
+FULL = {'x6eOvayuAGM': ('예수님의 생애', 1, 4), 'KfYXp8vEbZw': ('아브라함', 1, 99), '0j3CQJhWYXQ': ('이삭과 야곱', 1, 99), 'GkX-KkAE-gQ': ('요셉', 1, 99)}   # 전편마다 이어지는 나눔지
+
+def sheet(v, rel, papers):
+    """회차는 그 화의 나눔지, 짧은 이야기는 이어지는 본편의 나눔지, 전편은 시리즈 나눔지를 보여 준다."""
+    pics = lambda ps: ''.join(f'<img src="{e(p["pic"])}" alt="" loading="lazy">' for p in ps if p.get('pic'))
+    if v['id'] in FULL:
+        s, a, b = FULL[v['id']]
+        ps = [p for p in papers if p.get('series') == s and a <= p['ep'] <= b]
+        if not ps:
+            return ''
+        more = f'group.html#{SETS[s][0]}'
+        text = f'<p>{e(s)} {ps[0]["ep"]}~{ps[-1]["ep"]}화 소그룹 나눔지 {len(ps)}편입니다. A4 앞뒤 한 장씩이고, 가입 없이 무료로 받습니다.</p><div class="jump"><a class="pill" href="{more}">나눔지 {len(ps)}편 보기</a></div>'
+        return f'<section class="give"><a class="pics fan" href="{more}" tabindex="-1" aria-hidden="true">{pics(ps[:3])}</a><div><h2>이 이야기로 모임하기</h2>{text}</div></section>'
+    ep = v if v['kind'] == 'life' else rel if rel and rel['kind'] == 'life' else None
+    p = ep and next((p for p in papers if p.get('series') == '예수님의 생애' and p['ep'] == ep['ep']), None)
+    if not p:
+        return ''
+    return f'''<section class="give one"><a class="pics" {save(p)} tabindex="-1" aria-hidden="true">{pics([p])}</a><div><h2>이 이야기로 모임하기</h2>
+<p><b>소그룹 나눔지 「{e(p["name"])}」</b><br>{e(p.get("ref"))}<br>A4 앞뒤 한 장, 가입 없이 무료</p><div class="jump"><a class="pill" {save(p)}>{DOWN}나눔지 받기</a><a class="more" href="group.html">다른 나눔지</a></div></div></section>'''
+
 # ── 화면들 ──
-def watch(v, d, sibs, by):
+def watch(v, d, sibs, by, papers=()):
     life = v['kind'] == 'life'
     up = ('life.html', f"예수님의 생애 {v['ep']}화") if life else ('stories.html', '창세기 인물 전편' if v['kind'] == 'film' else '한 편으로 만나는 이야기')
     media = (f'<video src="{e(v["clip"])}" poster="{e(v["img"])}" muted loop playsinline data-play style="object-position:{e(v.get("x", "50%"))} 50%"></video>'
@@ -126,7 +148,7 @@ def watch(v, d, sibs, by):
     pn = ''.join(f'<a href="{name(n)}"><div>{img(n)}</div><div><p>{t}</p><h3>{e(n["title"])}</h3></div></a>' for n, t in near)
     body = f'''<section class="page"><div class="top"><a class="up" href="{up[0]}">{e(up[1])}</a><h1>{e(v["title"])}</h1></div>
 <a class="stage" href="{e(yt(v))}" {OUT} aria-label="{e(v["title"])}, 유튜브에서 보기">{media}<span class="pill">{PLAY}유튜브에서 보기{", " + length if length else ""}</span></a>
-<div class="two"><div>{left}</div><div>{right}</div></div></section>
+{sheet(v, rel, papers)}<div class="two"><div>{left}</div><div>{right}</div></div></section>
 {f'<section class="sec"><div class="pn">{pn}</div></section>' if pn else ''}'''
     return shell(name(v), f"{v['title']} | 비브라마", d.get('intro') or v['title'], body, 'life.html' if life else 'stories.html')
 
@@ -183,7 +205,6 @@ SETS = {'예수님의 생애': ('jesus', 'v2/e8.jpg', '64%'), '아브라함': ('
 DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4.5 5 5 5-5M5 20h14"/></svg>'
 
 def group_page(papers, short):
-    save = lambda p: f'href="{e(p["file"])}" download="{e(p["title"] + os.path.splitext(p["file"])[1])}"'
     jump, sets = '', ''
     for s, (key, pic, x) in SETS.items():
         ps = [p for p in papers if p.get('series') == s]
@@ -201,10 +222,10 @@ def group_page(papers, short):
     none = '' if papers else '<p class="none">첫 자료를 준비하고 있습니다.</p>'
     lead = '가입 없이 누구나 내려받을 수 있습니다.' + ('<br>나눔지는 모두 A4 앞뒤 한 장이고, 제목을 누르면 받아집니다.' if sets else ' 제목을 누르면 받아집니다.' if papers else '')
     more = f'<section class="sec"><div class="head"><h2>모임에서 함께 보기 좋은 짧은 영상</h2></div><div class="wall">{"".join(tile(v) for v in short)}</div></section>' if short else ''
-    body = f'''<section class="page"><div class="top"><h1>구역·소그룹 자료실</h1><p class="lead">{lead}</p>{f'<div class="jump">{jump}</div>' if jump else ''}</div>{sets}{none}</section>
+    body = f'''<section class="page"><div class="top"><h1>구역·소그룹 나눔지</h1><p class="lead">{lead}</p>{f'<div class="jump">{jump}</div>' if jump else ''}</div>{sets}{none}</section>
 {rest}<section class="sec"><div class="box"><div><h2>자료 요청·질문</h2><p>모임에 필요한 자료나 궁금한 점을 이메일로 보내 주세요.</p></div><div style="align-self:center"><a class="mail" href="mailto:bibrama1004@gmail.com?subject=%EC%9E%90%EB%A3%8C%20%EC%9A%94%EC%B2%AD">bibrama1004@gmail.com</a></div></div></section>{more}'''
     have = ', '.join(s for s in SETS if any(p.get('series') == s for p in papers))
-    return shell('group.html', '구역·소그룹 자료실 | 비브라마', f'{have + " " if have else ""}소그룹 나눔지를 가입 없이 무료로 내려받습니다. 구역과 소그룹 모임에서 인쇄해 바로 쓸 수 있습니다.', body, 'group.html')
+    return shell('group.html', '구역·소그룹 나눔지 무료 내려받기 | 비브라마', f'{have + " " if have else ""}소그룹 나눔지를 가입 없이 무료로 내려받습니다. 구역과 소그룹 모임에서 인쇄해 바로 쓸 수 있습니다.', body, 'group.html')
 
 def about_page(life, tale, films):
     full = next((v for v in tale if v['id'] == 'x6eOvayuAGM'), None)
@@ -220,14 +241,14 @@ def about_page(life, tale, films):
 <section class="sec"><div class="box"><div><h2>문의</h2><p>영상 제안이나 자료 문의를 보내 주세요.</p></div><div style="align-self:center"><a class="mail" href="mailto:bibrama1004@gmail.com">bibrama1004@gmail.com</a></div></div></section>'''
     return shell('about.html', '채널 소개 | 비브라마', '성경 장면을 드라마로 보고 그때 그곳의 배경까지 함께 만나는 유튜브 채널, 비브라마를 소개합니다.', body)
 
-def build(vs, det, papers, save, log):
+def build(vs, det, papers, write, log):
     life = sorted((v for v in vs if v['kind'] == 'life'), key=lambda v: v['ep'])
     tale = sorted((v for v in vs if v['kind'] == 'story'), key=lambda v: v['date'], reverse=True)
     films = [v for v in vs if v['kind'] == 'film']
     by, out = {v['id']: v for v in vs}, {}
     for group in (life, tale, films):
         for v in group:
-            out[name(v)] = watch(v, det.get(v['id'], {}), group, by)
+            out[name(v)] = watch(v, det.get(v['id'], {}), group, by, papers)
     short = [v for v in tale if 0 < det.get(v['id'], {}).get('dur', 0) <= 660][:3]
     out |= {'life.html': life_page(life), 'stories.html': stories_page(tale, films), 'temple.html': temple_page(life),
             'group.html': group_page(papers, short), 'about.html': about_page(life, tale, films)}
@@ -236,7 +257,7 @@ def build(vs, det, papers, save, log):
         if not p.exists() and re.match(r'(life|story)-', f):
             log.append(f'소개 화면 만듦: {f}')
         if not p.exists() or p.read_text('utf-8') != t:
-            save(p, t)
+            write(p, t)
     for p in [*ROOT.glob('life-*.html'), *ROOT.glob('story-*.html')]:      # 이 프로그램이 만든 화면만 내린다
         if p.name not in out and MARK in p.read_text('utf-8')[:200]:
             p.unlink(); log.append(f'소개 화면 내림: {p.name}')

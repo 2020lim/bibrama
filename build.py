@@ -61,7 +61,7 @@ def main():
         put['CNAME'] = (dom + '\n').encode()
     for f in ('style.css', 'page.js', 'data/site.js'):
         put[f] = (ROOT / f).read_bytes()
-    for d in ('v2', 'v3', 'v5', 'thumb', 'temple', 'auto', 'files', 'icon'):
+    for d in ('v2', 'v3', 'v5', 'thumb', 'temple', 'auto', 'files', 'icon', 'sheet'):
         for p in sorted((ROOT / d).glob('*')) if (ROOT / d).exists() else []:
             rel = f'{d}/{p.name}'
             if p.name.startswith('.') or not p.is_file():
