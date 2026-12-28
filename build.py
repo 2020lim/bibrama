@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """인터넷에 올릴 파일만 _site 폴더에 모은다. 주소와 검색 등록 번호는 data/config.json에서 읽는다."""
-import html, json, os, re, shutil, sys
+import hashlib, html, json, os, re, shutil, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -9,6 +9,13 @@ e = lambda s: html.escape(s, quote=True)
 # 방문 통계(Microsoft Clarity). data/config.json의 clarity 번호를 지우면 코드와 안내 문구가 함께 빠진다. 실제 주소에서만 기록한다
 STAT = """<script>if(/(^|\\.)DOMAIN$/.test(location.hostname))(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","NUMBER");</script>"""
 NOTE = '<p class="stat">더 나은 홈페이지를 만들기 위해 Microsoft Clarity로 방문 기록(본 화면, 누른 곳, 기기 종류)을 쿠키와 함께 모읍니다. <a href="https://privacy.microsoft.com/ko-kr/privacystatement" target="_blank" rel="noopener">Microsoft 개인정보처리방침</a></p>'
+
+def fresh(h):
+    """모양·동작 파일 주소에 내용 번호를 붙인다. 내용이 바뀌면 방문자의 브라우저가 옛 파일을 쓰지 않고 바로 새로 받는다."""
+    for f in ('style.css', 'page.js', 'data/site.js'):
+        n = hashlib.sha256((ROOT / f).read_bytes()).hexdigest()[:8]
+        h = re.sub(rf'((?:href|src)="/?{re.escape(f)})"', rf'\1?v={n}"', h)
+    return h
 
 def main():
     cfg = json.loads((ROOT / 'data/config.json').read_text('utf-8'))
@@ -42,11 +49,11 @@ def main():
                 sys.exit(f'방문 통계 안내를 넣을 바닥글이 없음: {f}')
             head += [stat]; h = h.replace('</footer></div>', f'</footer>{NOTE}</div>')
         h = re.sub(r'<meta name="claude:search"[^>]*>\n?', '', h)
-        put[f] = h.replace('</head>', '\n'.join(head) + '\n</head>', 1).encode()
+        put[f] = fresh(h.replace('</head>', '\n'.join(head) + '\n</head>', 1)).encode()
     lost = re.search(r'<nav.*?</nav>', put['index.html'].decode(), re.S)[0].replace('href="#top"', 'href="/"').replace('href="', 'href="/').replace('href="//"', 'href="/"').replace('href="/https', 'href="https')
-    put['404.html'] = f'''<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>없는 화면입니다 | 비브라마</title><meta name="robots" content="noindex">
+    put['404.html'] = fresh(f'''<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>없는 화면입니다 | 비브라마</title><meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="/style.css"></head><body>{lost}
-<main class="page"><h1>찾으시는 화면이 없습니다</h1><p class="lead">주소가 바뀌었거나 내려간 화면입니다.</p><div class="jump"><a class="pill" href="/">처음으로</a><a class="pill soft" href="/life.html">모든 회차</a></div></main></body></html>'''.encode()
+<main class="page"><h1>찾으시는 화면이 없습니다</h1><p class="lead">주소가 바뀌었거나 내려간 화면입니다.</p><div class="jump"><a class="pill" href="/">처음으로</a><a class="pill soft" href="/life.html">모든 회차</a></div></main></body></html>''').encode()
     put['robots.txt'] = ('User-agent: *\nAllow: /\n' + (f'Sitemap: {base}sitemap.xml\n' if base else '')).encode()
     if base:
         put['sitemap.xml'] = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
@@ -63,7 +70,7 @@ def main():
                 put[rel] = p.read_bytes()
     need = set()
     for f in pages:
-        need |= {html.unescape(x).split('#')[0] for x in re.findall(r'(?:src|href|poster|data-src)="([^"$]+)"', put[f].decode()) if not re.match(r'https?:|mailto:|#', x)}
+        need |= {re.split('[#?]', html.unescape(x))[0] for x in re.findall(r'(?:src|href|poster|data-src)="([^"$]+)"', put[f].decode()) if not re.match(r'https?:|mailto:|#', x)}
     miss = sorted(x for x in need if x and x not in put)
     if miss:
         sys.exit(f'없는 파일을 가리킴: {miss}')
