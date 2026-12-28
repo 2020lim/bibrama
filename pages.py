@@ -159,18 +159,19 @@ TEMPLES = [
 
 def temple_page(life):
     eps, body = {str(v['ep']): v for v in life}, ''
-    clip = lambda n, k: f' data-v="temple/{n}-{k}.mp4"' if (ROOT / f'temple/{n}-{k}.mp4').exists() else ''   # 같은 이름의 영상이 있으면 누를 때 재생
+    # temple/tour-{n}.mp4는 여덟 장면을 이은 60초 영상. k번째 장면은 7.5*(k-1)초에 시작한다
+    film = lambda n, t: f'<video src="temple/tour-{n}.mp4" muted loop playsinline preload="none" aria-label="{e(t)} 여덟 장면을 이은 영상"></video><button type="button" class="hold">재생</button>' if (ROOT / f'temple/tour-{n}.mp4').exists() else ''
     for n, (t, key, line, facts, shots, rel) in enumerate(TEMPLES, 1):
-        th = ''.join(f'<button type="button" data-src="temple/{n}-{k}.jpg"{clip(n, k)} data-t="{e(a)}" data-r="{e(b)}" aria-label="{e(a)}"{" class=on aria-pressed=true" if k == 1 else " aria-pressed=false"}><img src="temple/s{n}-{k}.jpg" alt="" loading="lazy"></button>' for k, (a, b) in enumerate(shots, 1))
+        th = ''.join(f'<button type="button" data-src="temple/{n}-{k}.jpg" data-t="{e(a)}" data-r="{e(b)}" aria-label="{e(a)}"{" class=on aria-pressed=true" if k == 1 else " aria-pressed=false"}><img src="temple/s{n}-{k}.jpg" alt="" loading="lazy"></button>' for k, (a, b) in enumerate(shots, 1))
         links = [eps[i] for i in rel.split(',') if i in eps]
         more = ('<div class="sec" style="padding-inline:0;padding-top:clamp(40px,5vw,70px)"><div class="head"><h2 style="font-size:clamp(23px,1.9vw,28px)">이 성전이 나오는 회차</h2></div><div class="wall">' + ''.join(tile(v) for v in links) + '</div></div>') if links else ''
         body += f'''<section class="sec tb" id="{key}"><div class="head"><div><h2>{t}</h2><p>{line}</p></div></div>
-<div class="shot"><img src="temple/{n}-1.jpg" alt="{e(t)}, {e(shots[0][0])}" loading="lazy"></div><div class="cap" aria-live="polite"><h3>{e(shots[0][0])}</h3><span>{e(shots[0][1])}</span></div><div class="th">{th}</div>
+<div class="shot"><img src="temple/{n}-1.jpg" alt="{e(t)}, {e(shots[0][0])}" loading="lazy">{film(n, t)}</div><div class="cap"><h3>{e(shots[0][0])}</h3><span>{e(shots[0][1])}</span></div><div class="th">{th}</div>
 <dl class="fact">{"".join(f"<div><dt>{a}</dt><dd>{b}</dd></div>" for a, b in facts)}</dl>{more}</section>'''
     jump = ''.join(f'<a class="pill soft" href="#{x[1]}">{x[0]}</a>' for x in TEMPLES)
-    body = f'''<section class="page"><div class="top"><h1>성막과 성전 안으로</h1><p class="lead">성경과 옛 문헌의 기록으로 되살린 3D 그림입니다. 기록이 없는 부분은 추정으로 채웠습니다. 1규빗은 약 0.45~0.52미터입니다. 작은 그림을 누르면 장면이 움직입니다.</p><div class="jump">{jump}</div></div>
+    body = f'''<section class="page"><div class="top"><h1>성막과 성전 안으로</h1><p class="lead">성경과 옛 문헌의 기록으로 되살린 3D 영상입니다. 기록이 없는 부분은 추정으로 채웠습니다. 1규빗은 약 0.45~0.52미터입니다. 성전마다 여덟 장면이 이어서 나오고, 작은 그림을 누르면 그 장면부터 볼 수 있습니다.</p><div class="jump">{jump}</div></div>
 <div class="stage low"><video src="temple/gate.mp4" poster="temple/gate.jpg" muted loop playsinline data-play></video></div></section>{body}'''
-    return shell('temple.html', '성막과 성전 3D | 비브라마', '성막, 솔로몬 성전, 스룹바벨 성전, 헤롯 성전을 3D 그림 32장으로 둘러봅니다.', body, 'temple.html')
+    return shell('temple.html', '성막과 성전 3D | 비브라마', '성막, 솔로몬 성전, 스룹바벨 성전, 헤롯 성전을 3D 영상 32장면으로 둘러봅니다.', body, 'temple.html')
 
 def size(n):
     return f'{max(1, round(n / 1024))}KB' if n < 1048576 else f'{n / 1048576:.1f}MB'
@@ -191,7 +192,7 @@ def about_page(life, tale, films):
     ways = [(name(life[0]), '차례로 보고 싶다면', f'예수님의 생애 1화부터 지금 {life[-1]["ep"]}화까지 이어집니다.')]
     if full:
         ways.append((name(full), '한 번에 보고 싶다면', '예수님 탄생 이야기 전편, 53분입니다.'))
-    ways += [('stories.html', '궁금한 것부터 보고 싶다면', '크리스마스, 동방박사, 노아의 홍수 이야기를 한 편씩 볼 수 있습니다.'), ('temple.html', '그때 그 장소가 궁금하다면', '성막과 세 성전을 3D 그림으로 둘러봅니다.')]
+    ways += [('stories.html', '궁금한 것부터 보고 싶다면', '크리스마스, 동방박사, 노아의 홍수 이야기를 한 편씩 볼 수 있습니다.'), ('temple.html', '그때 그 장소가 궁금하다면', '성막과 세 성전을 3D 영상으로 둘러봅니다.')]
     hero = next((v for v in life if v['ep'] == 7), life[0])
     media = f'<video src="{e(hero["clip"])}" poster="{e(hero["img"])}" muted loop playsinline data-play></video>' if hero.get('clip') else img(hero, 40, False)
     body = f'''<section class="page"><div class="top"><h1>성경의 그날을<br>드라마로 봅니다</h1><p class="lead">비브라마는 성경 장면을 드라마로 보여 드리고, 그때 그곳의 배경까지 함께 알려 드리는 유튜브 채널입니다.</p></div><div class="stage">{media}</div>
