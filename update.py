@@ -113,6 +113,7 @@ def videos(db, det, log):
 
 def papers(log, old):
     src, out, items = ROOT / '소그룹자료', ROOT / 'files', []
+    refs = json.loads((ROOT / 'data/sheets.json').read_text('utf-8'))             # 나눔지마다 함께 읽는 본문
     src.mkdir(exist_ok=True); out.mkdir(exist_ok=True)
     for p in sorted(src.iterdir()):
         if p.name.startswith(('.', '~')) or not p.is_file():
@@ -132,13 +133,19 @@ def papers(log, old):
         day = day or dt.date.fromisoformat(old.get(f'files/{dst.name}') or dt.datetime.now(KST).date().isoformat())   # 이름에 날짜가 없으면 처음 올린 날
         if not dst.exists():
             shutil.copyfile(p, dst); log.append(f'새 자료: {name}')
-        items.append({'title': (m[4] if m else name).replace('_', ' ').strip(), 'date': day.isoformat(), 'type': KINDS[ext], 'size': len(body), 'file': f'files/{dst.name}'})
+        it = {'title': (m[4] if m else name).replace('_', ' ').strip(), 'date': day.isoformat(), 'type': KINDS[ext], 'size': len(body), 'file': f'files/{dst.name}'}
+        s = re.fullmatch(r'(.+?) 나눔지 \((.+?) (\d+)화\)', it['title'])           # 예: 길을 나선 사람 나눔지 (아브라함 1화)
+        if s and s[2] in pages.SETS:
+            it |= {'name': s[1], 'series': s[2], 'ep': int(s[3]), 'set': pages.SETS[s[2]][0], 'title': f'{s[2]} {s[3]}화 {s[1]} 나눔지'}
+            it |= {'ref': refs[s[2]][s[3]]} if s[3] in refs.get(s[2], {}) else {}
+        items.append(it)
     keep = {Path(i['file']).name for i in items}
     for f in out.iterdir():                       # 이 프로그램이 만든 사본만 지운다
         if re.fullmatch(r'[0-9a-f]{16}\.\w+', f.name) and f.name not in keep:
             f.unlink(); log.append('폴더에서 빠진 자료 내림')
-    ep = lambda i: int((re.search(r'(\d+)화', i['title']) or (0, 0))[1])       # 같은 날 올린 자료는 회차 순서로
-    return sorted(items, key=lambda i: (i['date'], ep(i), i['title']), reverse=True)
+    order = list(pages.SETS)
+    rest = sorted((i for i in items if 'series' not in i), key=lambda i: (i['date'], i['title']), reverse=True)
+    return sorted((i for i in items if 'series' in i), key=lambda i: (order.index(i['series']), i['ep'])) + rest     # 시리즈마다 1화부터
 
 def save(path, text):
     t = path.with_name(path.name + '.tmp'); t.write_text(text, 'utf-8'); os.replace(t, path)

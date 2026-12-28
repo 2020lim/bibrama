@@ -176,16 +176,35 @@ def temple_page(life):
 def size(n):
     return f'{max(1, round(n / 1024))}KB' if n < 1048576 else f'{n / 1048576:.1f}MB'
 
+# 나눔지 묶음: 이름 → (바로 가기 이름, 사진, 사진 자리). 자료실에는 이 순서로 나온다.
+# 새 시리즈는 여기에 한 줄 더하고, 파일 이름을 '제목 나눔지 (시리즈 N화).pdf'로 넣는다
+SETS = {'예수님의 생애': ('jesus', 'v2/e8.jpg', '64%'), '아브라함': ('abraham', 'v5/n-abraham.jpg', '50%'),
+        '이삭과 야곱': ('jacob', 'v5/n-jacob.jpg', '50%'), '요셉': ('joseph', 'v5/n-joseph.jpg', '50%')}
+DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4.5 5 5 5-5M5 20h14"/></svg>'
+
 def group_page(papers, short):
-    rows = ''
-    for p in papers:
+    save = lambda p: f'href="{e(p["file"])}" download="{e(p["title"] + os.path.splitext(p["file"])[1])}"'
+    jump, sets = '', ''
+    for s, (key, pic, x) in SETS.items():
+        ps = [p for p in papers if p.get('series') == s]
+        if not ps:
+            continue
+        jump += f'<a class="pill soft" href="#{key}">{e(s)}&nbsp;<span>{len(ps)}</span></a>'
+        rows = ''.join(f'<li><a {save(p)}><span>{p["ep"]}화</span><div><h3>{e(p["name"])}</h3><p>{e(p.get("ref"))}</p></div>{DOWN}</a></li>' for p in ps)
+        sets += f'<div class="set" id="{key}"><div><div class="pic"><img src="{pic}" alt="" style="object-position:{x} 40%"></div><h2>{e(s)}</h2><p>나눔지 {len(ps)}편</p></div><ol>{rows}</ol></div>'
+    rest = ''
+    for p in (p for p in papers if not p.get('series')):
         y, m, d = p['date'].split('-')
-        rows += f'<a href="{e(p["file"])}" download="{e(p["title"] + os.path.splitext(p["file"])[1])}"><h3>{e(p["title"])}</h3><span>{y}년 {int(m)}월 {int(d)}일, {p["type"]} {size(p["size"])}</span></a>'
-    box = f'<div class="list">{rows}</div>' if rows else '<p class="none">첫 자료를 준비하고 있습니다.</p>'
+        rest += f'<a {save(p)}><h3>{e(p["title"])}</h3><span>{y}년 {int(m)}월 {int(d)}일, {p["type"]} {size(p["size"])}</span></a>'
+    if rest:
+        rest = f'<section class="sec"><div class="box" style="grid-template-columns:minmax(0,1fr)"><div>{"<h2>그 밖의 자료</h2>" if sets else ""}<div class="list">{rest}</div></div></div></section>'
+    none = '' if papers else '<p class="none">첫 자료를 준비하고 있습니다.</p>'
+    lead = '가입 없이 누구나 내려받을 수 있습니다.' + ('<br>나눔지는 모두 A4 앞뒤 한 장이고, 제목을 누르면 받아집니다.' if sets else ' 제목을 누르면 받아집니다.' if papers else '')
     more = f'<section class="sec"><div class="head"><h2>모임에서 함께 보기 좋은 짧은 영상</h2></div><div class="wall">{"".join(tile(v) for v in short)}</div></section>' if short else ''
-    body = f'''<section class="page"><div class="top"><h1>구역·소그룹 자료실</h1><p class="lead">가입 없이 누구나 내려받을 수 있습니다.{" 제목을 누르면 받아집니다." if papers else ""}</p></div><div class="box" style="grid-template-columns:minmax(0,1fr)">{box}</div></section>
-<section class="sec"><div class="box"><div><h2>자료 요청·질문</h2><p>모임에 필요한 자료나 궁금한 점을 이메일로 보내 주세요.</p></div><div style="align-self:center"><a class="mail" href="mailto:bibrama1004@gmail.com?subject=%EC%9E%90%EB%A3%8C%20%EC%9A%94%EC%B2%AD">bibrama1004@gmail.com</a></div></div></section>{more}'''
-    return shell('group.html', '구역·소그룹 자료실 | 비브라마', '구역과 소그룹 모임에서 쓸 수 있는 성경 나눔 자료를 가입 없이 내려받습니다.', body, 'group.html')
+    body = f'''<section class="page"><div class="top"><h1>구역·소그룹 자료실</h1><p class="lead">{lead}</p>{f'<div class="jump">{jump}</div>' if jump else ''}</div>{sets}{none}</section>
+{rest}<section class="sec"><div class="box"><div><h2>자료 요청·질문</h2><p>모임에 필요한 자료나 궁금한 점을 이메일로 보내 주세요.</p></div><div style="align-self:center"><a class="mail" href="mailto:bibrama1004@gmail.com?subject=%EC%9E%90%EB%A3%8C%20%EC%9A%94%EC%B2%AD">bibrama1004@gmail.com</a></div></div></section>{more}'''
+    have = ', '.join(s for s in SETS if any(p.get('series') == s for p in papers))
+    return shell('group.html', '구역·소그룹 자료실 | 비브라마', f'{have + " " if have else ""}소그룹 나눔지를 가입 없이 무료로 내려받습니다. 구역과 소그룹 모임에서 인쇄해 바로 쓸 수 있습니다.', body, 'group.html')
 
 def about_page(life, tale, films):
     full = next((v for v in tale if v['id'] == 'x6eOvayuAGM'), None)
