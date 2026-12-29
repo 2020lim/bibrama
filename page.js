@@ -41,4 +41,26 @@ document.querySelectorAll('.tb').forEach(box => {
   btn.onclick = () => { held = !v.paused; held ? v.pause() : v.play().catch(() => {}); };
   new IntersectionObserver(([x]) => x.isIntersecting ? held || v.play().catch(() => {}) : v.pause(), {threshold: .35}).observe(shot);
 });
+// 성막 그림에서 고른 물건의 설명만 보여 준다. 영상은 그 물건이 화면에 보일 때 한 번 재생한다
+document.querySelectorAll('.things').forEach(box => {
+  const all = [...box.querySelectorAll('article')], pins = [...box.querySelectorAll('.plan button')], pick = [...box.querySelectorAll('.pick button')], dots = [...box.querySelectorAll('.plan g')], [back, next] = box.querySelectorAll('.arr button');
+  let at = -1, seen = false, first = true;
+  const play = () => { const v = all[at].querySelector('video'); if (v && seen && !calm) { v.muted = true; v.onplaying = () => v.classList.add('on'); v.currentTime = 0; v.play().catch(() => {}); } };
+  const show = k => {
+    if (k === at || !all[k]) return;
+    all[at]?.querySelector('video')?.pause(); at = k;
+    all.forEach((a, i) => { a.hidden = i !== k; });
+    [pins, pick].forEach(row => row.forEach((b, i) => b.setAttribute('aria-pressed', i === k)));
+    dots.forEach((g, i) => g.classList.toggle('on', i === k));
+    const row = pick[0].parentElement; row.scrollTo({left: pick[k].offsetLeft - (row.clientWidth - pick[k].offsetWidth) / 2, behavior: calm || first ? 'auto' : 'smooth'}); first = false;
+    back.disabled = !k; next.disabled = k === all.length - 1; play();
+  };
+  pick.forEach((b, i) => { b.onclick = () => show(i); });
+  pins.forEach((b, i) => { b.onclick = () => { show(i); all[i].scrollIntoView({block: 'nearest', behavior: calm ? 'auto' : 'smooth'}); }; });
+  back.onclick = () => show(at - 1); next.onclick = () => show(at + 1);
+  const want = () => all.findIndex(a => '#' + a.id === location.hash);
+  addEventListener('hashchange', () => { const k = want(); if (k >= 0) { show(k); box.scrollIntoView(); } });
+  show(Math.max(0, want())); if (want() >= 0) box.scrollIntoView();
+  all.forEach(a => new IntersectionObserver(([x]) => { if (a !== all[at]) return; const was = seen; seen = x.isIntersecting; if (seen && !was) play(); }, {threshold: .3}).observe(a.querySelector('.shot')));
+});
 }
