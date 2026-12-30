@@ -36,7 +36,7 @@ def main():
         still = re.search(r'<a class="stage".*?(?:poster|src)="([^"]+\.jpg)"', h, re.S)
         pic = still[1] if still else 'icon/share.jpg'
         url = base + ('' if f == 'index.html' else f)
-        head = ['<link rel="icon" href="icon/icon-48.png" sizes="48x48">', '<link rel="apple-touch-icon" href="icon/icon-180.png">',
+        head = ['<link rel="icon" href="icon/symbol-48.png" sizes="48x48" type="image/png">', '<link rel="icon" href="icon/symbol-192.png" sizes="192x192" type="image/png">', '<link rel="apple-touch-icon" href="icon/symbol-180.png">',
                 '<meta property="og:type" content="website">', '<meta property="og:site_name" content="비브라마">', '<meta property="og:locale" content="ko_KR">',
                 f'<meta property="og:title" content="{e(title)}">', f'<meta property="og:description" content="{e(desc)}">', '<meta name="twitter:card" content="summary_large_image">']
         if base:
@@ -61,6 +61,7 @@ def main():
         put['CNAME'] = (dom + '\n').encode()
     for f in ('style.css', 'page.js', 'data/site.js'):
         put[f] = (ROOT / f).read_bytes()
+    put['favicon.ico'] = (ROOT / 'icon/favicon.ico').read_bytes()          # 주소 맨 앞에서 심볼을 찾는 브라우저와 404 화면용
     for d in ('v2', 'v3', 'v5', 'thumb', 'temple', 'auto', 'files', 'icon', 'sheet'):
         for p in sorted((ROOT / d).glob('*')) if (ROOT / d).exists() else []:
             rel = f'{d}/{p.name}'
