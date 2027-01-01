@@ -7,7 +7,8 @@ ROOT = Path(__file__).resolve().parent
 OUT = ROOT / '_site'
 e = lambda s: html.escape(s, quote=True)
 # 방문 통계(Microsoft Clarity). data/config.json의 clarity 번호를 지우면 코드와 안내 문구가 함께 빠진다. 실제 주소에서만 기록한다
-STAT = """<script>if(/(^|\\.)DOMAIN$/.test(location.hostname))(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","NUMBER");</script>"""
+# 운영자 기기 빼기: 주소 뒤에 ?skip=on 을 붙여 한 번 열면 그 브라우저의 방문은 세지 않고, ?skip=off 로 되돌린다
+STAT = """<script>(function(k,m,s,t){try{if(m)m[1]=="on"?localStorage.setItem(k,"1"):localStorage.removeItem(k);s=localStorage.getItem(k)}catch(e){t="저장하지 못했습니다. 시크릿 창이 아닌 보통 창에서 다시 열어 주세요."}if(m)addEventListener("load",function(){setTimeout(function(){alert(t||(s?"이제 이 브라우저로 들어온 방문은 통계에서 빠집니다.":"이제 이 브라우저로 들어온 방문도 통계에 넣습니다."))},300)});if(s||!/(^|\\.)DOMAIN$/.test(location.hostname))return;(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","NUMBER")})("bibrama-skip",/[?&]skip=(on|off)(&|$)/.exec(location.search));</script>"""
 NOTE = '<p class="stat">더 나은 홈페이지를 만들기 위해 Microsoft Clarity로 방문 기록(본 화면, 누른 곳, 기기 종류)을 쿠키와 함께 모읍니다. <a href="https://privacy.microsoft.com/ko-kr/privacystatement" target="_blank" rel="noopener">Microsoft 개인정보처리방침</a></p>'
 
 def fresh(h):
